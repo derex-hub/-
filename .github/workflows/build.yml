@@ -1,0 +1,48 @@
+name: Build Clever (EXE and APK)
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  windows-exe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip project
+        shell: pwsh
+        run: Expand-Archive -Path Clever-GitHub.zip -DestinationPath work
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install
+        working-directory: work/desktop
+        run: npm install
+      - name: Build exe
+        working-directory: work/desktop
+        run: node build.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Clever-Windows-exe
+          path: work/desktop/dist/Clever-win32-x64
+
+  android-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip project
+        run: unzip -q Clever-GitHub.zip -d work
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.9
+      - name: Build apk
+        working-directory: work/android
+        run: gradle assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Clever-Android-apk
+          path: work/android/app/build/outputs/apk/debug/app-debug.apk
